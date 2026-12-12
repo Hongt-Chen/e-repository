@@ -11,277 +11,430 @@
   }
   *{box-sizing:border-box}
   body{
-    margin:0; background:var(--bg); color:var(--text);
+    margin:0; background:var(--bg); color:var(--text); font-size:14px;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
   }
-  .wrap{max-width:880px; margin:0 auto; padding:32px 16px 80px;}
-  h1{font-size:22px; margin:0 0 4px;}
-  .sub{color:var(--muted); font-size:13px; margin-bottom:20px;}
+  .wrap{max-width:860px; margin:0 auto; padding:28px 16px 64px;}
+  h1{font-size:21px; margin:0 0 4px;}
+  .sub{color:var(--muted); font-size:13px; margin:0 0 18px;}
   .card{
     background:var(--card); border:1px solid var(--border); border-radius:14px;
-    box-shadow:0 1px 3px rgba(16,24,40,.05); overflow:hidden;
+    box-shadow:0 1px 3px rgba(16,24,40,.05); overflow:hidden; margin-bottom:14px;
   }
-  .toolbar{
-    display:flex; gap:8px; flex-wrap:wrap; padding:14px;
-    border-bottom:1px solid var(--border); background:#fafbfd;
+
+  /* 配置面板 */
+  .cfg summary{
+    padding:14px 16px; cursor:pointer; font-size:14px; font-weight:600;
+    list-style:none; user-select:none;
   }
+  .cfg summary::-webkit-details-marker{display:none;}
+  .cfg summary::after{content:'▾'; float:right; color:var(--muted); transition:transform .2s;}
+  .cfg[open] summary{border-bottom:1px solid var(--border);}
+  .cfg[open] summary::after{transform:rotate(180deg);}
+  .cfg-body{padding:14px 16px 16px;}
+  .cfg-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px;}
+  .cfg-row label{display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted);}
+  .cfg-actions{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px;}
+  .cfg-state{font-size:12px; color:#059669;}
+
   input[type=text]{
-    flex:1 1 200px; min-width:0; padding:9px 12px; border:1px solid var(--border);
-    border-radius:9px; font-size:14px; outline:none; background:#fff; color:var(--text);
+    width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px;
+    font-size:13px; outline:none; background:#fff; color:var(--text); font-family:inherit;
   }
   input[type=text]:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(59,130,246,.15);}
+
   button{
-    padding:9px 16px; border-radius:9px; border:1px solid var(--border);
-    background:#fff; font-size:14px; cursor:pointer; transition:.15s; color:var(--text);
+    padding:8px 15px; border-radius:8px; border:1px solid var(--border);
+    background:#fff; font-size:13px; cursor:pointer; transition:.15s;
+    color:var(--text); font-family:inherit;
   }
   button:hover{background:#f1f4f9;}
   button.primary{background:var(--accent); border-color:var(--accent); color:#fff;}
   button.primary:hover{background:var(--accent-d);}
   button:disabled{opacity:.5; cursor:not-allowed;}
-  .status{padding:10px 14px; font-size:13px; color:var(--muted); border-bottom:1px solid var(--border);}
+
+  /* 文件列表 */
+  .toolbar{padding:12px 14px; border-bottom:1px solid var(--border); background:#fafbfd;}
+  .status{padding:9px 14px; font-size:12.5px; color:var(--muted); border-bottom:1px solid var(--border);}
   .status.error{color:#b91c1c; background:#fef2f2;}
-  .list{max-height:58vh; overflow:auto;}
-  .item{display:flex; align-items:center; gap:12px; padding:11px 16px; border-bottom:1px solid #f1f4f9;}
+  .list{max-height:56vh; overflow:auto;}
+  .item{display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid #f1f4f9;}
   .item:last-child{border-bottom:none;}
   .item:hover{background:#fafbfd;}
-  .item input[type=checkbox]{width:17px; height:17px; accent-color:var(--accent); cursor:pointer; flex:none;}
-  .name{flex:1; min-width:0; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .dl{
-    font-size:13px; color:var(--accent); text-decoration:none; padding:5px 12px;
-    border-radius:7px; border:1px solid rgba(59,130,246,.35); flex:none;
-  }
+  .item input[type=checkbox]{width:16px; height:16px; accent-color:var(--accent); cursor:pointer; flex:none;}
+  .name{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .size{flex:none; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; min-width:62px; text-align:right;}
+  .dl{flex:none; padding:5px 12px; font-size:12.5px; border-radius:7px; color:var(--accent);
+      border:1px solid rgba(59,130,246,.35); background:transparent;}
   .dl:hover{background:rgba(59,130,246,.08);}
-  .footer{
-    display:flex; gap:10px; flex-wrap:wrap; align-items:center;
-    padding:14px; background:#fafbfd; border-top:1px solid var(--border);
-  }
+  .dl:disabled{color:var(--muted); border-color:var(--border);}
+
+  .footer{display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+          padding:12px 14px; background:#fafbfd; border-top:1px solid var(--border);}
   .footer .spacer{flex:1;}
-  .empty{padding:44px 20px; text-align:center; color:var(--muted); font-size:14px;}
-  .hint{font-size:12px; color:var(--muted); margin-top:14px; line-height:1.8;}
-  code{background:#eef2f7; padding:1px 5px; border-radius:4px; font-size:12px;}
-  label.all{display:flex; align-items:center; gap:7px; font-size:14px; cursor:pointer; user-select:none;}
+  .count{font-size:12.5px; color:var(--muted);}
+  .all{display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer; user-select:none;}
+  .all input{width:16px; height:16px; accent-color:var(--accent); cursor:pointer;}
+
+  .empty{padding:40px 20px; text-align:center; color:var(--muted); font-size:13px;}
+  .hint{font-size:12.5px; color:var(--muted); line-height:1.8; margin-top:16px;}
+  .hint ul{padding-left:18px; margin:6px 0;}
+  .hint code{background:#eef2f7; padding:1px 5px; border-radius:4px; font-size:12px;}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>📁 文件下载中心</h1>
-  <div class="sub">选择需要的文件，点击「下载」或「下载选中」</div>
+  <p class="sub">从 GitHub 仓库子目录读取文件列表，勾选后直接下载</p>
+
+  <details class="card cfg" id="cfgBox">
+    <summary>⚙️ 仓库配置</summary>
+    <div class="cfg-body">
+      <div class="cfg-row">
+        <label>仓库所有者<input id="owner" placeholder="username" autocomplete="off" spellcheck="false"></label>
+        <label>仓库名<input id="repo" placeholder="my-repo" autocomplete="off" spellcheck="false"></label>
+        <label>分支<input id="branch" placeholder="main" autocomplete="off" spellcheck="false"></label>
+        <label>子目录<input id="path" placeholder="files（留空为根目录）" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <div class="cfg-actions">
+        <button id="saveCfg">保存配置</button>
+        <button id="refresh" class="primary">读取文件列表</button>
+        <span class="cfg-state" id="cfgState"></span>
+      </div>
+    </div>
+  </details>
 
   <div class="card">
     <div class="toolbar">
-      <input type="text" id="dirInput" value="./files/" placeholder="目录路径，例如 ./files/">
-      <button id="scanBtn" class="primary">刷新列表</button>
-      <input type="text" id="searchInput" placeholder="搜索文件名…">
+      <input type="text" id="search" placeholder="搜索文件名…" autocomplete="off" spellcheck="false">
     </div>
-
-    <div class="status" id="status">准备就绪</div>
-
-    <div class="list" id="list">
-      <div class="empty">正在加载…</div>
-    </div>
-
+    <div class="status" id="status">正在初始化…</div>
+    <div class="list" id="list"><div class="empty">请填写仓库信息后点击「读取文件列表」</div></div>
     <div class="footer">
       <label class="all"><input type="checkbox" id="selectAll"> 全选</label>
       <span class="spacer"></span>
-      <span class="status" id="count" style="border:0;padding:0;"></span>
-      <button id="dlBtn" class="primary" disabled>下载选中</button>
+      <span class="count" id="count">已选 0 个</span>
+      <button id="download" class="primary" disabled>下载选中</button>
     </div>
   </div>
 
   <div class="hint">
-    ⚠️ 说明：本页面通过读取服务器返回的<strong>目录索引</strong>来发现文件，需要满足任一条件：<br>
-    1. Web 服务器已开启目录浏览（Nginx <code>autoindex on;</code> / Apache <code>Options +Indexes</code>）；<br>
-    2. 也可以把文件清单写成 <code>manifest.json</code> 放在同目录（见下方脚本注释）。<br>
-    3. 页面需通过 HTTP(S) 访问（<code>file://</code> 方式无法读取目录）。
+    <strong>使用说明</strong>
+    <ul>
+      <li>GitHub Pages 不支持目录浏览，本页通过 <code>GitHub REST API</code> 读取<strong>公开仓库</strong>的目录内容。</li>
+      <li>把要分享的文件提交到仓库子目录（如 <code>files/</code>），页面就能自动列出，无需手动维护清单。</li>
+      <li>未登录状态下 API 限额为 <strong>60 次/小时</strong>，每点一次「读取文件列表」消耗 1 次，下载文件本身不消耗。</li>
+      <li>下载走 <code>raw.githubusercontent.com</code>，由浏览器取回后另存；超大文件可能占用较多内存。</li>
+      <li>配置保存在浏览器本地（localStorage），不会上传到任何服务器。</li>
+    </ul>
   </div>
 </div>
 
 <script>
 (() => {
-  const $ = id => document.getElementById(id);
-  const dirInput   = $('dirInput');
-  const searchInput= $('searchInput');
-  const scanBtn    = $('scanBtn');
-  const listEl     = $('list');
-  const statusEl   = $('status');
-  const countEl    = $('count');
-  const selectAll  = $('selectAll');
-  const dlBtn      = $('dlBtn');
+  'use strict';
 
-  let files = [];          // 全部文件 {name, url}
-  let visible = [];        // 当前过滤后显示的文件
-  const selected = new Set(); // 已选中的 url
+  const $ = id => document.getElementById(id);
+  const el = {
+    cfgBox: $('cfgBox'), owner: $('owner'), repo: $('repo'),
+    branch: $('branch'), path: $('path'),
+    saveCfg: $('saveCfg'), refresh: $('refresh'), cfgState: $('cfgState'),
+    search: $('search'), status: $('status'), list: $('list'),
+    count: $('count'), selectAll: $('selectAll'), download: $('download'),
+  };
+
+  const LS_KEY = 'gh-files-downloader';
+  let files = [];              // { name, path, size, url }
+  let visible = [];            // 当前过滤后可见
+  const selected = new Set();  // 选中文件的 path
+  let downloading = false;
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   function setStatus(msg, isError = false) {
-    statusEl.textContent = msg;
-    statusEl.classList.toggle('error', isError);
+    el.status.textContent = msg;
+    el.status.classList.toggle('error', isError);
   }
 
-  /* ---------------- 扫描目录 ---------------- */
-  async function scan() {
-    const raw = dirInput.value.trim() || './files/';
-    const dir = raw.endsWith('/') ? raw : raw + '/';
+  /* ================= 配置 ================= */
+  function loadConfig() {
+    let c = {};
+    try { c = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch {}
+    el.owner.value  = c.owner  || '';
+    el.repo.value   = c.repo   || '';
+    el.branch.value = c.branch || 'main';
+    el.path.value   = c.path ?? 'files';
+  }
 
-    setStatus('正在读取目录…');
-    scanBtn.disabled = true;
+  function readConfig() {
+    return {
+      owner:  el.owner.value.trim(),
+      repo:   el.repo.value.trim(),
+      branch: el.branch.value.trim() || 'main',
+      path:   el.path.value.trim().replace(/^\/+|\/+$/g, ''),
+    };
+  }
+
+  function saveConfig() {
+    const c = readConfig();
+    localStorage.setItem(LS_KEY, JSON.stringify(c));
+    el.cfgState.textContent = '✓ 已保存';
+    setTimeout(() => { el.cfgState.textContent = ''; }, 2000);
+    return c;
+  }
+
+  // 从 xxx.github.io/repo/ 推断 owner / repo
+  function guessRepo() {
+    const m = location.hostname.match(/^([\w-]+)\.github\.io$/i);
+    if (!m) return null;
+    const owner = m[1];
+    const seg = location.pathname.split('/').filter(Boolean);
+    return { owner, repo: seg[0] || `${owner}.github.io` };
+  }
+
+  /* ================= 读取目录 ================= */
+  function rawUrl(cfg, path) {
+    const enc = s => s.split('/').map(encodeURIComponent).join('/');
+    return `https://raw.githubusercontent.com/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/${encodeURIComponent(cfg.branch)}/${enc(path)}`;
+  }
+
+  function fmtSize(n) {
+    if (n == null) return '';
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1048576).toFixed(1) + ' MB';
+  }
+
+  async function scan() {
+    const cfg = saveConfig();
+
+    if (!cfg.owner || !cfg.repo) {
+      el.cfgBox.open = true;
+      setStatus('请先填写仓库所有者和仓库名', true);
+      return;
+    }
+
+    setStatus('正在读取仓库目录…');
+    el.refresh.disabled = true;
+    el.search.value = '';
     files = [];
+    visible = [];
     selected.clear();
-    listEl.innerHTML = '<div class="empty">读取中…</div>';
+    render();
 
     try {
-      if (location.protocol === 'file:') {
-        throw new Error('当前为 file:// 协议，请使用 http:// 访问本页面');
+      const apiPath = cfg.path.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+      const api = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${apiPath}?ref=${encodeURIComponent(cfg.branch)}`;
+
+      const res = await fetch(api, { headers: { Accept: 'application/vnd.github+json' } });
+
+      if (!res.ok) {
+        if (res.status === 404) throw new Error('仓库 / 分支 / 目录不存在，请检查配置');
+        if (res.status === 403) {
+          const remain = res.headers.get('X-RateLimit-Remaining');
+          if (remain === '0') {
+            const reset = Number(res.headers.get('X-RateLimit-Reset'));
+            const t = reset ? new Date(reset * 1000).toLocaleTimeString() : '稍后';
+            throw new Error(`GitHub API 调用次数已用完，将于 ${t} 重置`);
+          }
+          throw new Error('访问被拒绝（403）');
+        }
+        throw new Error(`GitHub API 返回 HTTP ${res.status}`);
       }
 
-      const base = new URL(dir, location.href);
-      const res = await fetch(base.href, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+      const data = await res.json();
+      if (!Array.isArray(data)) throw new Error('所选路径不是一个目录');
 
-      const html = await res.text();
-      const doc = new DOMParser().parseFromString(html, 'text/html');
+      files = data
+        .filter(it => it.type === 'file')
+        .map(it => ({
+          name: it.name,
+          path: it.path,
+          size: it.size,
+          url: rawUrl(cfg, it.path),
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }));
 
-      const seen = new Set();
-      for (const a of doc.querySelectorAll('a[href]')) {
-        const rawHref = a.getAttribute('href');
-        if (!rawHref || rawHref.startsWith('?') || rawHref.startsWith('#')) continue;
+      const remain = res.headers.get('X-RateLimit-Remaining');
+      const limit = remain != null ? ` · API 剩余 ${remain} 次` : '';
+      const dirLabel = cfg.path ? `/${cfg.path}` : '（根目录）';
 
-        let url;
-        try { url = new URL(rawHref, base); } catch { continue; }
-
-        // 必须同源、且位于该目录内
-        if (url.origin !== base.origin) continue;
-        if (!url.pathname.startsWith(base.pathname)) continue;
-
-        const rel = url.pathname.slice(base.pathname.length);
-        if (!rel || rel.endsWith('/')) continue;  // 跳过自身与子目录
-        if (url.search) continue;                 // 跳过排序链接等
-        if (seen.has(url.href)) continue;
-        seen.add(url.href);
-
-        let name = rel.split('/').pop();
-        try { name = decodeURIComponent(name); } catch {}
-        files.push({ name, url: url.href });
-      }
-
-      files.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }));
-
-      if (!files.length) {
-        setStatus(`目录 ${dir} 中未发现文件（可能未开启目录浏览）`, true);
+      if (files.length) {
+        setStatus(`读取到 ${files.length} 个文件 · ${cfg.owner}/${cfg.repo}${dirLabel}${limit}`);
       } else {
-        setStatus(`已读取 ${files.length} 个文件 · ${dir}`);
+        setStatus(`目录 ${dirLabel} 中没有文件${limit}`, true);
       }
       render();
 
     } catch (err) {
       files = [];
+      visible = [];
+      render();
       setStatus('读取失败：' + err.message, true);
-      listEl.innerHTML = '<div class="empty">无法读取目录，请检查路径或服务器配置</div>';
-      updateFooter();
     } finally {
-      scanBtn.disabled = false;
+      el.refresh.disabled = false;
     }
   }
 
-  /* ---------------- 渲染列表 ---------------- */
+  /* ================= 渲染 ================= */
   function render() {
-    const q = searchInput.value.trim().toLowerCase();
+    const q = el.search.value.trim().toLowerCase();
     visible = files.filter(f => !q || f.name.toLowerCase().includes(q));
 
     if (!visible.length) {
-      listEl.innerHTML = `<div class="empty">${files.length ? '没有匹配的文件' : '没有可下载的文件'}</div>`;
+      el.list.innerHTML = `<div class="empty">${files.length ? '没有匹配的文件' : '没有可下载的文件'}</div>`;
       updateFooter();
       return;
     }
 
     const frag = document.createDocumentFragment();
-    visible.forEach(f => {
+
+    for (const f of visible) {
       const row = document.createElement('div');
       row.className = 'item';
 
       const cb = document.createElement('input');
       cb.type = 'checkbox';
-      cb.checked = selected.has(f.url);
+      cb.checked = selected.has(f.path);
       cb.addEventListener('change', () => {
-        cb.checked ? selected.add(f.url) : selected.delete(f.url);
+        if (cb.checked) selected.add(f.path);
+        else selected.delete(f.path);
         updateFooter();
       });
 
       const name = document.createElement('span');
       name.className = 'name';
-      name.textContent = f.name;          // textContent 防止 XSS
+      name.textContent = f.name;
       name.title = f.name;
 
-      const link = document.createElement('a');
-      link.className = 'dl';
-      link.href = f.url;
-      link.download = f.name;
-      link.textContent = '下载';
+      const size = document.createElement('span');
+      size.className = 'size';
+      size.textContent = fmtSize(f.size);
 
-      row.append(cb, name, link);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dl';
+      btn.textContent = '下载';
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        btn.textContent = '下载中';
+        try {
+          await downloadOne(f);
+          btn.textContent = '✓ 完成';
+        } catch (e) {
+          btn.textContent = '✗ 失败';
+          setStatus(`下载失败：${f.name}（${e.message}）`, true);
+        }
+        setTimeout(() => { btn.textContent = '下载'; btn.disabled = false; }, 1500);
+      });
+
+      row.append(cb, name, size, btn);
       frag.appendChild(row);
-    });
+    }
 
-    listEl.replaceChildren(frag);
+    el.list.replaceChildren(frag);
     updateFooter();
   }
 
   function updateFooter() {
     const n = selected.size;
-    countEl.textContent = `已选 ${n} 个 / 共 ${files.length} 个`;
-    dlBtn.disabled = n === 0;
+    el.count.textContent = `已选 ${n} 个 / 共 ${files.length} 个`;
+    el.download.disabled = downloading || n === 0;
+    el.selectAll.disabled = visible.length === 0;
 
-    const visibleAllChecked =
-      visible.length > 0 && visible.every(f => selected.has(f.url));
-    selectAll.checked = visibleAllChecked;
-    selectAll.indeterminate = !visibleAllChecked && visible.some(f => selected.has(f.url));
+    const allChecked = visible.length > 0 && visible.every(f => selected.has(f.path));
+    el.selectAll.checked = allChecked;
+    el.selectAll.indeterminate = !allChecked && visible.some(f => selected.has(f.path));
   }
 
-  /* ---------------- 下载 ---------------- */
-  function triggerDownload(file) {
+  /* ================= 下载 ================= */
+  async function downloadOne(f) {
+    // 跨域链接加 download 属性无效，必须先取回 blob 再另存
+    const res = await fetch(f.url, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+
+    const blob = await res.blob();
+    const objUrl = URL.createObjectURL(blob);
+
     const a = document.createElement('a');
-    a.href = file.url;
-    a.download = file.name;
+    a.href = objUrl;
+    a.download = f.name;
     a.rel = 'noopener';
-    a.style.display = 'none';
     document.body.appendChild(a);
     a.click();
     a.remove();
+
+    setTimeout(() => URL.revokeObjectURL(objUrl), 30000);
   }
 
   async function downloadSelected() {
-    const targets = files.filter(f => selected.has(f.url));
-    if (!targets.length) return;
+    const targets = files.filter(f => selected.has(f.path));
+    if (!targets.length || downloading) return;
 
-    dlBtn.disabled = true;
-    scanBtn.disabled = true;
+    downloading = true;
+    el.refresh.disabled = true;
+    updateFooter();
 
+    let ok = 0, fail = 0;
     for (let i = 0; i < targets.length; i++) {
-      setStatus(`正在下载 ${i + 1}/${targets.length}：${targets[i].name}`);
-      triggerDownload(targets[i]);
-      await sleep(400);   // 间隔，避免被浏览器拦截
+      const f = targets[i];
+      setStatus(`正在下载 ${i + 1}/${targets.length}：${f.name}`);
+      try {
+        await downloadOne(f);
+        ok++;
+      } catch (e) {
+        fail++;
+        console.warn('下载失败', f.name, e);
+      }
+      await sleep(300); // 间隔，避免被浏览器拦截
     }
 
-    setStatus(`已开始下载 ${targets.length} 个文件`);
-    dlBtn.disabled = false;
-    scanBtn.disabled = false;
+    downloading = false;
+    el.refresh.disabled = false;
+    setStatus(fail ? `完成：成功 ${ok} 个，失败 ${fail} 个` : `已下载 ${ok} 个文件`, fail > 0);
+    updateFooter();
   }
 
-  /* ---------------- 事件绑定 ---------------- */
-  scanBtn.addEventListener('click', scan);
-  dirInput.addEventListener('keydown', e => { if (e.key === 'Enter') scan(); });
-  searchInput.addEventListener('input', render);
-  dlBtn.addEventListener('click', downloadSelected);
+  /* ================= 事件绑定 ================= */
+  el.saveCfg.addEventListener('click', () => {
+    saveConfig();
+    setStatus('配置已保存，点击「读取文件列表」生效');
+  });
 
-  selectAll.addEventListener('change', () => {
-    const on = selectAll.checked;
-    visible.forEach(f => on ? selected.add(f.url) : selected.delete(f.url));
+  el.refresh.addEventListener('click', scan);
+  el.search.addEventListener('input', render);
+  el.download.addEventListener('click', downloadSelected);
+
+  el.selectAll.addEventListener('change', () => {
+    const on = el.selectAll.checked;
+    visible.forEach(f => on ? selected.add(f.path) : selected.delete(f.path));
     render();
   });
 
-  // 页面加载后自动扫描一次
-  scan();
+  // 输入框回车即读取
+  [el.owner, el.repo, el.branch, el.path].forEach(inp => {
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') scan(); });
+  });
+
+  /* ================= 初始化 ================= */
+  (function init() {
+    loadConfig();
+
+    const g = guessRepo();
+    if (g) {
+      if (!el.owner.value) el.owner.value = g.owner;
+      if (!el.repo.value)  el.repo.value  = g.repo;
+    }
+
+    const ready = el.owner.value.trim() && el.repo.value.trim();
+    el.cfgBox.open = !ready;
+
+    if (ready) {
+      scan();
+    } else {
+      setStatus('请填写仓库信息，然后点击「读取文件列表」');
+    }
+  })();
 })();
 </script>
 </body>
