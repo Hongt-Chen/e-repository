@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文件下载中心</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#fff; --border:#e3e8f0; --text:#1f2937;
+    --muted:#6b7280; --accent:#3b82f6; --accent-d:#2563eb;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  .wrap{max-width:880px; margin:0 auto; padding:32px 16px 80px;}
+  h1{font-size:22px; margin:0 0 4px;}
+  .sub{color:var(--muted); font-size:13px; margin-bottom:20px;}
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:14px;
+    box-shadow:0 1px 3px rgba(16,24,40,.05); overflow:hidden;
+  }
+  .toolbar{
+    display:flex; gap:8px; flex-wrap:wrap; padding:14px;
+    border-bottom:1px solid var(--border); background:#fafbfd;
+  }
+  input[type=text]{
+    flex:1 1 200px; min-width:0; padding:9px 12px; border:1px solid var(--border);
+    border-radius:9px; font-size:14px; outline:none; background:#fff; color:var(--text);
+  }
+  input[type=text]:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(59,130,246,.15);}
+  button{
+    padding:9px 16px; border-radius:9px; border:1px solid var(--border);
+    background:#fff; font-size:14px; cursor:pointer; transition:.15s; color:var(--text);
+  }
+  button:hover{background:#f1f4f9;}
+  button.primary{background:var(--accent); border-color:var(--accent); color:#fff;}
+  button.primary:hover{background:var(--accent-d);}
+  button:disabled{opacity:.5; cursor:not-allowed;}
+  .status{padding:10px 14px; font-size:13px; color:var(--muted); border-bottom:1px solid var(--border);}
+  .status.error{color:#b91c1c; background:#fef2f2;}
+  .list{max-height:58vh; overflow:auto;}
+  .item{display:flex; align-items:center; gap:12px; padding:11px 16px; border-bottom:1px solid #f1f4f9;}
+  .item:last-child{border-bottom:none;}
+  .item:hover{background:#fafbfd;}
+  .item input[type=checkbox]{width:17px; height:17px; accent-color:var(--accent); cursor:pointer; flex:none;}
+  .name{flex:1; min-width:0; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .dl{
+    font-size:13px; color:var(--accent); text-decoration:none; padding:5px 12px;
+    border-radius:7px; border:1px solid rgba(59,130,246,.35); flex:none;
+  }
+  .dl:hover{background:rgba(59,130,246,.08);}
+  .footer{
+    display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    padding:14px; background:#fafbfd; border-top:1px solid var(--border);
+  }
+  .footer .spacer{flex:1;}
+  .empty{padding:44px 20px; text-align:center; color:var(--muted); font-size:14px;}
+  .hint{font-size:12px; color:var(--muted); margin-top:14px; line-height:1.8;}
+  code{background:#eef2f7; padding:1px 5px; border-radius:4px; font-size:12px;}
+  label.all{display:flex; align-items:center; gap:7px; font-size:14px; cursor:pointer; user-select:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📁 文件下载中心</h1>
+  <div class="sub">选择需要的文件，点击「下载」或「下载选中」</div>
+
+  <div class="card">
+    <div class="toolbar">
+      <input type="text" id="dirInput" value="./files/" placeholder="目录路径，例如 ./files/">
+      <button id="scanBtn" class="primary">刷新列表</button>
+      <input type="text" id="searchInput" placeholder="搜索文件名…">
+    </div>
+
+    <div class="status" id="status">准备就绪</div>
+
+    <div class="list" id="list">
+      <div class="empty">正在加载…</div>
+    </div>
+
+    <div class="footer">
+      <label class="all"><input type="checkbox" id="selectAll"> 全选</label>
+      <span class="spacer"></span>
+      <span class="status" id="count" style="border:0;padding:0;"></span>
+      <button id="dlBtn" class="primary" disabled>下载选中</button>
+    </div>
+  </div>
+
+  <div class="hint">
+    ⚠️ 说明：本页面通过读取服务器返回的<strong>目录索引</strong>来发现文件，需要满足任一条件：<br>
+    1. Web 服务器已开启目录浏览（Nginx <code>autoindex on;</code> / Apache <code>Options +Indexes</code>）；<br>
+    2. 也可以把文件清单写成 <code>manifest.json</code> 放在同目录（见下方脚本注释）。<br>
+    3. 页面需通过 HTTP(S) 访问（<code>file://</code> 方式无法读取目录）。
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const dirInput   = $('dirInput');
+  const searchInput= $('searchInput');
+  const scanBtn    = $('scanBtn');
+  const listEl     = $('list');
+  const statusEl   = $('status');
+  const countEl    = $('count');
+  const selectAll  = $('selectAll');
+  const dlBtn      = $('dlBtn');
+
+  let files = [];          // 全部文件 {name, url}
+  let visible = [];        // 当前过滤后显示的文件
+  const selected = new Set(); // 已选中的 url
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  function setStatus(msg, isError = false) {
+    statusEl.textContent = msg;
+    statusEl.classList.toggle('error', isError);
+  }
+
+  /* ---------------- 扫描目录 ---------------- */
+  async function scan() {
+    const raw = dirInput.value.trim() || './files/';
+    const dir = raw.endsWith('/') ? raw : raw + '/';
+
+    setStatus('正在读取目录…');
+    scanBtn.disabled = true;
+    files = [];
+    selected.clear();
+    listEl.innerHTML = '<div class="empty">读取中…</div>';
+
+    try {
+      if (location.protocol === 'file:') {
+        throw new Error('当前为 file:// 协议，请使用 http:// 访问本页面');
+      }
+
+      const base = new URL(dir, location.href);
+      const res = await fetch(base.href, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+
+      const html = await res.text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+
+      const seen = new Set();
+      for (const a of doc.querySelectorAll('a[href]')) {
+        const rawHref = a.getAttribute('href');
+        if (!rawHref || rawHref.startsWith('?') || rawHref.startsWith('#')) continue;
+
+        let url;
+        try { url = new URL(rawHref, base); } catch { continue; }
+
+        // 必须同源、且位于该目录内
+        if (url.origin !== base.origin) continue;
+        if (!url.pathname.startsWith(base.pathname)) continue;
+
+        const rel = url.pathname.slice(base.pathname.length);
+        if (!rel || rel.endsWith('/')) continue;  // 跳过自身与子目录
+        if (url.search) continue;                 // 跳过排序链接等
+        if (seen.has(url.href)) continue;
+        seen.add(url.href);
+
+        let name = rel.split('/').pop();
+        try { name = decodeURIComponent(name); } catch {}
+        files.push({ name, url: url.href });
+      }
+
+      files.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }));
+
+      if (!files.length) {
+        setStatus(`目录 ${dir} 中未发现文件（可能未开启目录浏览）`, true);
+      } else {
+        setStatus(`已读取 ${files.length} 个文件 · ${dir}`);
+      }
+      render();
+
+    } catch (err) {
+      files = [];
+      setStatus('读取失败：' + err.message, true);
+      listEl.innerHTML = '<div class="empty">无法读取目录，请检查路径或服务器配置</div>';
+      updateFooter();
+    } finally {
+      scanBtn.disabled = false;
+    }
+  }
+
+  /* ---------------- 渲染列表 ---------------- */
+  function render() {
+    const q = searchInput.value.trim().toLowerCase();
+    visible = files.filter(f => !q || f.name.toLowerCase().includes(q));
+
+    if (!visible.length) {
+      listEl.innerHTML = `<div class="empty">${files.length ? '没有匹配的文件' : '没有可下载的文件'}</div>`;
+      updateFooter();
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    visible.forEach(f => {
+      const row = document.createElement('div');
+      row.className = 'item';
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = selected.has(f.url);
+      cb.addEventListener('change', () => {
+        cb.checked ? selected.add(f.url) : selected.delete(f.url);
+        updateFooter();
+      });
+
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = f.name;          // textContent 防止 XSS
+      name.title = f.name;
+
+      const link = document.createElement('a');
+      link.className = 'dl';
+      link.href = f.url;
+      link.download = f.name;
+      link.textContent = '下载';
+
+      row.append(cb, name, link);
+      frag.appendChild(row);
+    });
+
+    listEl.replaceChildren(frag);
+    updateFooter();
+  }
+
+  function updateFooter() {
+    const n = selected.size;
+    countEl.textContent = `已选 ${n} 个 / 共 ${files.length} 个`;
+    dlBtn.disabled = n === 0;
+
+    const visibleAllChecked =
+      visible.length > 0 && visible.every(f => selected.has(f.url));
+    selectAll.checked = visibleAllChecked;
+    selectAll.indeterminate = !visibleAllChecked && visible.some(f => selected.has(f.url));
+  }
+
+  /* ---------------- 下载 ---------------- */
+  function triggerDownload(file) {
+    const a = document.createElement('a');
+    a.href = file.url;
+    a.download = file.name;
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  async function downloadSelected() {
+    const targets = files.filter(f => selected.has(f.url));
+    if (!targets.length) return;
+
+    dlBtn.disabled = true;
+    scanBtn.disabled = true;
+
+    for (let i = 0; i < targets.length; i++) {
+      setStatus(`正在下载 ${i + 1}/${targets.length}：${targets[i].name}`);
+      triggerDownload(targets[i]);
+      await sleep(400);   // 间隔，避免被浏览器拦截
+    }
+
+    setStatus(`已开始下载 ${targets.length} 个文件`);
+    dlBtn.disabled = false;
+    scanBtn.disabled = false;
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+  scanBtn.addEventListener('click', scan);
+  dirInput.addEventListener('keydown', e => { if (e.key === 'Enter') scan(); });
+  searchInput.addEventListener('input', render);
+  dlBtn.addEventListener('click', downloadSelected);
+
+  selectAll.addEventListener('change', () => {
+    const on = selectAll.checked;
+    visible.forEach(f => on ? selected.add(f.url) : selected.delete(f.url));
+    render();
+  });
+
+  // 页面加载后自动扫描一次
+  scan();
+})();
+</script>
+</body>
+</html>
